@@ -61,12 +61,12 @@ I'm a fourth-year Bachelor of Science in Information Technology (BSIT) student w
 ### GitHub Statistics
 
 <div align="center">
-  <img src="https://github-readme-stats.vercel.app/api?username=Kortzyy&show_icons=true&theme=tokyonight&hide_border=true&bg_color=0f1117&title_color=06b6d4&icon_color=3b82f6" alt="Kortzyy's GitHub stats" height="160"/>
-  <img src="https://github-readme-stats.vercel.app/api/top-langs/?username=Kortzyy&layout=compact&theme=tokyonight&hide_border=true&bg_color=0f1117&title_color=06b6d4" alt="Kortzyy's top languages" height="160"/>
+  <img src="https://github-readme-stats.vercel.app/api?username=Kortzyy&show_icons=true&rank_icon=github&text_bold=false&card_width=450&border_radius=12&border_color=223457&bg_color=45,0A1226,111D3A&title_color=38BDF8&icon_color=60A5FA&text_color=A9B8D3" alt="Kortzyy's GitHub stats" height="195"/>
+  <img src="https://github-readme-stats.vercel.app/api/top-langs/?username=Kortzyy&layout=compact&langs_count=8&border_radius=12&border_color=223457&bg_color=45,0A1226,111D3A&title_color=38BDF8&text_color=A9B8D3" alt="Kortzyy's top languages" height="195"/>
 </div>
 
 <div align="center">
-  <img src="https://streak-stats.demolab.com/?user=Kortzyy&theme=tokyonight&hide_border=true&background=080c14&ring=00d4ff&fire=38bdf8&currStreakLabel=00d4ff" alt="Kortzyy's GitHub streak" height="165"/>
+  <img src="https://streak-stats.demolab.com/?user=Kortzyy&border_radius=12&border=223457&stroke=223457&background=45,0A1226,111D3A&ring=38BDF8&fire=7DD3FC&currStreakNum=EAF2FF&currStreakLabel=38BDF8&sideNums=EAF2FF&sideLabels=A9B8D3&dates=7F90AE&card_width=762&card_height=195" alt="Kortzyy's GitHub streak" height="195"/>
 </div>
 
 ---
