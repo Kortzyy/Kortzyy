@@ -45,7 +45,7 @@ I'm a fourth-year Bachelor of Science in Information Technology (BSIT) student w
 
 **AI-Assisted Tools**
 
-- ChatGPT, Claude, DeepSeek, Gemini
+- ChatGPT, Codex, Claude,Claude Code, DeepSeek, Gemini
 
 ---
 
