@@ -31,13 +31,13 @@ I'm a fourth-year Bachelor of Science in Information Technology (BSIT) student w
 **Quality Assurance & Software Testing**
 
 - Functional Testing, Software Benchmarking, Test Documentation
-- Grafana k6, Firebase Test Lab (Robo Test), Google Lighthouse, ADB Blockbox
+- Grafana k6, Firebase Test Lab (Robo Test), Google Lighthouse, ADB Blockbox Benchmark
 
 **Programming & Databases**
 
 - HTML, CSS, JavaScript, ReactJS, Electron
 - Python, Kotlin, XML, Flutter, Dart
-- MySQL, PostgreSQL, Supabase
+- MySQL, PostgreSQL, Supabase, Firebase
 
 **Development & Productivity Tools**
 
@@ -53,7 +53,7 @@ I'm a fourth-year Bachelor of Science in Information Technology (BSIT) student w
 
 - Python for Data Analysis
 - SQL for Database Querying and Analysis
-- Advanced Power BI and Data Visualization
+- Advanced Power BI, Tableau and Data Visualization
 - Software Testing and Quality Assurance Practices
 
 ---
