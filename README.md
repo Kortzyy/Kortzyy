@@ -22,7 +22,7 @@ I'm a fourth-year Bachelor of Science in Information Technology (BSIT) student w
 - Experienced in contributing to desktop, mobile, and web application development.
 - Exploring AI-assisted tools to support development, research, and analytical workflows.
 - Continuously developing my skills in Python, SQL, Tableau, and Power BI.
-- Portfolio: [kortz-one.vercel.app](https://kortzy.vercel.app)
+- Portfolio: [kortz.vercel.app](https://kortzy.vercel.app)
 - Email: **krzarate.mstz@gmail.com**
 
 ---
