@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/Kortzyy/Kortzyy/main/banner.svg?v=3" alt="Hi, I'm Kurt Russel Zarate — Aspiring Data Analyst | Quality Assurance | Software Developer" width="860"/>
+<img src="https://raw.githubusercontent.com/Kortzyy/Kortzyy/main/banner.svg?v=6" alt="Hi, I'm Kurt Russel Zarate — Aspiring Data Analyst | Quality Assurance | Software Developer" width="860"/>
 
 <br/>
 
@@ -68,12 +68,10 @@ I'm a fourth-year Bachelor of Science in Information Technology (BSIT) student w
 ### GitHub Statistics
 
 <div align="center">
-  <img src="./profile-summary-card-output/tokyonight/3-stats.svg?v=1" alt="Kortzyy's GitHub stats" width="49%"/>
-  <img src="./profile-summary-card-output/tokyonight/2-most-commit-language.svg?v=1" alt="Kortzyy's top languages" width="49%"/>
-</div>
-
-<div align="center">
-  <img src="https://streak-stats.demolab.com/?user=Kortzyy&border_radius=12&border=223457&stroke=223457&background=45,0A1226,111D3A&ring=38BDF8&fire=7DD3FC&currStreakNum=EAF2FF&currStreakLabel=38BDF8&sideNums=EAF2FF&sideLabels=A9B8D3&dates=7F90AE&card_width=762&card_height=195" alt="Kortzyy's GitHub streak" height="195"/>
+  <img src="assets/overview.svg" alt="GitHub overview: stars, commits, pull requests, issues, repositories and contributions" width="49%"/>
+  <img src="assets/languages.svg" alt="Top languages weighted by commits" width="49%"/>
+  <br/>
+  <img src="assets/streak.svg" alt="Contribution streak and activity over the last 12 months" width="98%"/>
 </div>
 
 ---
