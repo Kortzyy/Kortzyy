@@ -4,7 +4,7 @@
 
 <br/>
 
-<a href="https://kortz-one.vercel.app"><b>View My Portfolio →</b></a>
+<a href="https://kortzy.vercel.app/"><b>View My Portfolio →</b></a>
 
 <i>"Dominus Fortitudo Mea"</i>
 
