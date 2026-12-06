@@ -2,6 +2,10 @@
 
 <img src="banner.svg" alt="Hi, I'm Kurt Russel Zarate — Aspiring Data Analyst | Quality Assurance | Software Developer" width="860"/>
 
+<br/>
+
+<a href="https://kortz-one.vercel.app"><b>View My Portfolio →</b></a>
+
 </div>
 
 ---
@@ -15,7 +19,8 @@ I'm a fourth-year Bachelor of Science in Information Technology (BSIT) student w
 - Interested in software testing, performance benchmarking, and quality evaluation.
 - Experienced in contributing to desktop, mobile, and web application development.
 - Exploring AI-assisted tools to support development, research, and analytical workflows.
-- Continuously developing my skills in Python, SQL, Tableau and Power BI.
+- Continuously developing my skills in Python, SQL, Tableau, and Power BI.
+- Portfolio: [kortz-one.vercel.app](https://kortz-one.vercel.app)
 - Email: **krzarate.mstz@gmail.com**
 
 ---
@@ -31,7 +36,7 @@ I'm a fourth-year Bachelor of Science in Information Technology (BSIT) student w
 **Quality Assurance & Software Testing**
 
 - Functional Testing, Software Benchmarking, Test Documentation
-- Grafana k6, Firebase Test Lab (Robo Test), Google Lighthouse, ADB Blockbox Benchmark
+- Grafana k6, Firebase Test Lab (Robo Test), Google Lighthouse, ADB, Blackbox Benchmark
 
 **Programming & Databases**
 
@@ -45,7 +50,7 @@ I'm a fourth-year Bachelor of Science in Information Technology (BSIT) student w
 
 **AI-Assisted Tools**
 
-- ChatGPT, Codex, Claude,Claude Code, DeepSeek, and Gemini
+- ChatGPT, Codex, Claude, Claude Code, DeepSeek, and Gemini
 
 ---
 
@@ -53,7 +58,7 @@ I'm a fourth-year Bachelor of Science in Information Technology (BSIT) student w
 
 - Python for Data Analysis
 - SQL for Database Querying and Analysis
-- Advanced Power BI, Tableau and Data Visualization
+- Advanced Power BI, Tableau, and Data Visualization
 - Software Testing and Quality Assurance Practices
 
 ---
