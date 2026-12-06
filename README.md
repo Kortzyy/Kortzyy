@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="banner.svg" alt="Hi, I'm Kurt Russel Zarate — Aspiring Data Analyst | Quality Assurance | Software Developer" width="860"/>
+<img src="https://raw.githubusercontent.com/Kortzyy/Kortzyy/main/banner.svg?v=2" alt="Hi, I'm Kurt Russel Zarate — Aspiring Data Analyst | Quality Assurance | Software Developer" width="860"/>
 
 <br/>
 
@@ -66,8 +66,8 @@ I'm a fourth-year Bachelor of Science in Information Technology (BSIT) student w
 ### GitHub Statistics
 
 <div align="center">
-  <img src="https://github-readme-stats.vercel.app/api?username=Kortzyy&show_icons=true&rank_icon=github&text_bold=false&card_width=450&border_radius=12&border_color=223457&bg_color=45,0A1226,111D3A&title_color=38BDF8&icon_color=60A5FA&text_color=A9B8D3" alt="Kortzyy's GitHub stats" height="195"/>
-  <img src="https://github-readme-stats.vercel.app/api/top-langs/?username=Kortzyy&layout=compact&langs_count=8&border_radius=12&border_color=223457&bg_color=45,0A1226,111D3A&title_color=38BDF8&text_color=A9B8D3" alt="Kortzyy's top languages" height="195"/>
+  <img src="https://github-readme-stats-sigma-five.vercel.app/api?username=Kortzyy&show_icons=true&rank_icon=github&text_bold=false&card_width=450&border_radius=12&border_color=223457&bg_color=45,0A1226,111D3A&title_color=38BDF8&icon_color=60A5FA&text_color=A9B8D3" alt="Kortzyy's GitHub stats" height="195"/>
+  <img src="https://github-readme-stats-sigma-five.vercel.app/api/top-langs/?username=Kortzyy&layout=compact&langs_count=8&border_radius=12&border_color=223457&bg_color=45,0A1226,111D3A&title_color=38BDF8&text_color=A9B8D3" alt="Kortzyy's top languages" height="195"/>
 </div>
 
 <div align="center">
