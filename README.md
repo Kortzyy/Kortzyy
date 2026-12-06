@@ -1,16 +1,10 @@
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/Kortzyy/Kortzyy/main/banner.svg?v=2" alt="Hi, I'm Kurt Russel Zarate — Aspiring Data Analyst | Quality Assurance | Software Developer" width="860"/>
+<img src="https://raw.githubusercontent.com/Kortzyy/Kortzyy/main/banner.svg?v=3" alt="Hi, I'm Kurt Russel Zarate — Aspiring Data Analyst | Quality Assurance | Software Developer" width="860"/>
 
 <br/>
 
 <a href="https://kortz-one.vercel.app"><b>View My Portfolio →</b></a>
-
-<br/><br/>
-
-<i>"Dominus Fortitudo Mea"</i>
-<br/>
-<sub>The Lord is my strength</sub>
 
 </div>
 
