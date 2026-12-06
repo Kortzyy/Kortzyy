@@ -6,6 +6,10 @@
 
 <a href="https://kortz-one.vercel.app"><b>View My Portfolio →</b></a>
 
+<br/><br/>
+
+<i>"Dominus Fortitudo Mea"</i>
+
 </div>
 
 ---
