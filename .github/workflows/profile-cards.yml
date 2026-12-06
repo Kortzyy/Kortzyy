@@ -1,0 +1,44 @@
+name: Update profile cards
+
+on:
+  schedule:
+    - cron: "17 */12 * * *"
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/scripts/generate_cards.py"
+      - ".github/workflows/profile-cards.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: profile-cards
+  cancel-in-progress: true
+
+jobs:
+  update:
+    name: Generate cards
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate SVG cards
+        env:
+          # Optional: add a repository secret named PROFILE_TOKEN (a personal access token)
+          # if you also want private contributions counted. The default token works for public data.
+          GH_TOKEN: ${{ secrets.PROFILE_TOKEN || secrets.GITHUB_TOKEN }}
+          GH_LOGIN: ${{ github.repository_owner }}
+        run: python3 .github/scripts/generate_cards.py --login "$GH_LOGIN" --out assets
+
+      - name: Commit changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets
+          if git diff --cached --quiet; then
+            echo "Cards are already up to date."
+          else
+            git commit -m "chore: refresh profile cards"
+            git push
+          fi
