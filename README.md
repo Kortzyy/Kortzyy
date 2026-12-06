@@ -6,6 +6,12 @@
 
 <a href="https://kortz-one.vercel.app"><b>View My Portfolio →</b></a>
 
+<br/><br/>
+
+<i>"Dominus Fortitudo Mea"</i>
+<br/>
+<sub>The Lord is my strength</sub>
+
 </div>
 
 ---
@@ -66,8 +72,8 @@ I'm a fourth-year Bachelor of Science in Information Technology (BSIT) student w
 ### GitHub Statistics
 
 <div align="center">
-  <img src="https://github-readme-stats-sigma-five.vercel.app/api?username=Kortzyy&show_icons=true&rank_icon=github&text_bold=false&card_width=450&border_radius=12&border_color=223457&bg_color=45,0A1226,111D3A&title_color=38BDF8&icon_color=60A5FA&text_color=A9B8D3" alt="Kortzyy's GitHub stats" height="195"/>
-  <img src="https://github-readme-stats-sigma-five.vercel.app/api/top-langs/?username=Kortzyy&layout=compact&langs_count=8&border_radius=12&border_color=223457&bg_color=45,0A1226,111D3A&title_color=38BDF8&text_color=A9B8D3" alt="Kortzyy's top languages" height="195"/>
+  <img src="./profile-summary-card-output/tokyonight/3-stats.svg?v=1" alt="Kortzyy's GitHub stats" width="49%"/>
+  <img src="./profile-summary-card-output/tokyonight/2-most-commit-language.svg?v=1" alt="Kortzyy's top languages" width="49%"/>
 </div>
 
 <div align="center">
