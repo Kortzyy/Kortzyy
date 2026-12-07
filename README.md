@@ -4,7 +4,7 @@
 
 <br/>
 
-<i>"https://kortzy.vercel.app/"></b></i>
+<p>Portfolio : <i>https://kortzy.vercel.app/></b></i>
 
 <i>"Dominus Fortitudo Mea"</i>
 
