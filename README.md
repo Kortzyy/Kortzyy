@@ -4,7 +4,7 @@
 
 <br/>
 
-<a href="https://kortzy.vercel.app/"><b>View My Portfolio →</b></a>
+<i>"https://kortzy.vercel.app/"></b></i>
 
 <i>"Dominus Fortitudo Mea"</i>
 
@@ -22,7 +22,6 @@ I'm a fourth-year Bachelor of Science in Information Technology (BSIT) student w
 - Experienced in contributing to desktop, mobile, and web application development.
 - Exploring AI-assisted tools to support development, research, and analytical workflows.
 - Continuously developing my skills in Python, SQL, Tableau, and Power BI.
-- Portfolio: [kortz.vercel.app](https://kortzy.vercel.app)
 - Email: **krzarate.mstz@gmail.com**
 
 ---
