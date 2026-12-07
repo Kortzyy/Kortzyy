@@ -48,7 +48,7 @@ I'm a fourth-year Bachelor of Science in Information Technology (BSIT) student w
 
 **Development & Productivity Tools**
 
-- Visual Studio Code, Android Studio, WEKA
+- Visual Studio Code, Android Studio
 
 **AI-Assisted Tools**
 
