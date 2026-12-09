@@ -41,8 +41,8 @@ I'm a fourth-year Bachelor of Science in Information Technology (BSIT) student w
 
 **Programming & Databases**
 
-- HTML, CSS, JavaScript, ReactJS, Electron
-- Python, Kotlin, XML, Flutter, Dart
+- HTML, CSS,Typescript, ReactJS, Electron
+- JavaScript,Python,Flutter, Dart
 - MySQL, PostgreSQL, Supabase, Firebase
 
 **Development & Productivity Tools**
