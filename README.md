@@ -57,7 +57,7 @@ I'm a fourth-year Bachelor of Science in Information Technology (BSIT) student w
 
 ### Currently Learning
 
-- Python for Data Analysis
+- Python and R for Data Analysis
 - SQL for Database Querying and Analysis
 - Advanced Power BI, Tableau, and Data Visualization
 - Software Testing and Quality Assurance Practices
