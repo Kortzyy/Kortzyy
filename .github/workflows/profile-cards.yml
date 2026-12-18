@@ -6,15 +6,14 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - ".github/scripts/**"
+      - ".github/scripts/generate_cards.py"
       - ".github/workflows/profile-cards.yml"
 
 permissions:
   contents: write
 
 concurrency:
-  # One run at a time per branch, so a run on main never cancels a run on a preview branch.
-  group: profile-cards-${{ github.ref }}
+  group: profile-cards
   cancel-in-progress: true
 
 jobs:
@@ -30,13 +29,13 @@ jobs:
           # if you also want private contributions counted. The default token works for public data.
           GH_TOKEN: ${{ secrets.PROFILE_TOKEN || secrets.GITHUB_TOKEN }}
           GH_LOGIN: ${{ github.repository_owner }}
-        run: python3 .github/scripts/generate_cards.py --login "$GH_LOGIN" --out assets/cards
+        run: python3 .github/scripts/generate_cards.py --login "$GH_LOGIN" --out assets
 
       - name: Commit changes
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/cards
+          git add assets
           if git diff --cached --quiet; then
             echo "Cards are already up to date."
           else

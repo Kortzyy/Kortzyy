@@ -1,30 +1,19 @@
 #!/usr/bin/env python3
 """
-Draw the GitHub activity cards for the profile README as SVG files.
+Generate premium GitHub profile cards (overview, languages, streak) as SVG files.
 
 Standard library only: no third-party packages and no external card services.
-Data comes from the GitHub GraphQL API (needs GH_TOKEN or GITHUB_TOKEN), or from
-built-in sample numbers when you pass --demo (no network needed, previews only).
+Data comes from the GitHub GraphQL API (needs GITHUB_TOKEN), or from built-in
+sample data when you pass --demo (no network needed, handy for previews).
 
-Text is drawn as outlines of IBM Plex Sans and JetBrains Mono, read from
-card_glyphs.json next to this script, so the cards look the same in every
-browser and never wait for a web font.
-
-Every card comes in a dark and a light version, and the wide streak card also
-in a phone version. Files written to --out:
-
-    overview-dark.svg        overview-light.svg
-    languages-dark.svg       languages-light.svg
-    streak-dark.svg          streak-light.svg
-    streak-mobile-dark.svg   streak-mobile-light.svg
-
-    python3 generate_cards.py --login Kortzyy --out assets/cards
-    python3 generate_cards.py --demo --out /tmp/card-preview
+    python3 generate_cards.py --login Kortzyy --out assets
+    python3 generate_cards.py --demo --out preview
 """
 from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import random
 import sys
@@ -39,164 +28,37 @@ from xml.sax.saxutils import escape
 
 API_URL = "https://api.github.com/graphql"
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-GLYPH_FILE = Path(__file__).with_name("card_glyphs.json")
-
-# Exported reports make these look like the main languages, so the language card leaves them out.
-EXCLUDED_LANGUAGES = ("HTML", "CSS")
 
 # ----------------------------------------------------------------------------
-# Design tokens: the same palette as the portfolio (kortzy.vercel.app)
+# Design tokens (same palette as banner.svg: slate background, cyan and blue accents)
 # ----------------------------------------------------------------------------
-THEMES = {
-    "dark": {
-        "bg": "#0C0C0E", "text": "#FAFAFA", "muted": "#A1A1AA", "line": "#27272A",
-        "blue": "#2563EB", "blue_text": "#60A5FA", "green": "#4ADE80", "on_blue": "#FAFAFA",
-    },
-    "light": {
-        "bg": "#FAFAF8", "text": "#0C0C0E", "muted": "#52525B", "line": "#E4E4E2",
-        "blue": "#2C59D9", "blue_text": "#2C59D9", "green": "#1F7A43", "on_blue": "#FFFFFF",
-    },
-}
+CARD_A, CARD_B = "#0F1117", "#1A1D2E"
+BORDER = "#283248"
+TEXT, TEXT2, MUTED = "#F8FAFC", "#94A3B8", "#7F90AB"
+CYAN, CYAN2, CYAN3 = "#06B6D4", "#22D3EE", "#67E8F9"
+BLUE, BLUE2, BLUE3 = "#3B82F6", "#60A5FA", "#93C5FD"
+OTHER = "#475569"
+LANG_COLORS = [CYAN2, BLUE, CYAN3, "#2563EB", BLUE3, "#0E7490"]
 
-PAD = 24            # inner padding of every card
-RADIUS = 6          # corner radius of every card
-HEADER_LINE = 60    # y of the thin line under a card's title
-LABEL_TRACKING = 0.08  # letter spacing of the small monospace labels, in em
+FONT_CSS = (
+    ".s{font-family:'Inter','SF Pro Display','Segoe UI Variable Display','Segoe UI',"
+    "system-ui,-apple-system,'Helvetica Neue',Roboto,Arial,sans-serif}"
+    ".n{font-variant-numeric:tabular-nums}"
+)
 
-
-# ----------------------------------------------------------------------------
-# Text as outlines
-# ----------------------------------------------------------------------------
-class Face:
-    """One font weight: advance widths, kerning pairs and SVG outlines (font units, y up)."""
-
-    def __init__(self, key: str, data: dict):
-        self.key = key
-        self.upm = data["upm"]
-        self.glyphs = data["glyphs"]
-        self.kern = data["kern"]
-
-    def known(self, content: str) -> str:
-        """Content with any character this font subset lacks replaced by '?'."""
-        return "".join(ch if ch in self.glyphs else "?" for ch in content)
-
-    def width(self, content: str, size: float, tracking: float = 0.0) -> float:
-        content = self.known(content)
-        units = 0
-        for i, ch in enumerate(content):
-            units += self.glyphs[ch][0]
-            if i + 1 < len(content):
-                units += self.kern.get(ch + content[i + 1], 0)
-        return units * size / self.upm + tracking * size * max(len(content) - 1, 0)
-
-    def fit(self, content: str, size: float, max_width: float, tracking: float = 0.0) -> str:
-        """Shorten content with an ellipsis until it fits max_width."""
-        if self.width(content, size, tracking) <= max_width:
-            return content
-        while content and self.width(content + "…", size, tracking) > max_width:
-            content = content[:-1].rstrip()
-        return content + "…"
-
-
-def load_faces(path: Path = GLYPH_FILE) -> dict:
-    with open(path, encoding="utf-8") as handle:
-        data = json.load(handle)
-    return {key: Face(key, value) for key, value in data["fonts"].items()}
-
-
-FACES: dict = {}
-
-
-def face(key: str) -> Face:
-    if not FACES:
-        FACES.update(load_faces())
-    return FACES[key]
-
-
-def esc(value) -> str:
-    return escape(str(value), {'"': "&quot;"})
-
-
-class Svg:
-    """Collects the drawing and the glyph outlines it uses, then writes one SVG document."""
-
-    def __init__(self, width: float, height: float, title: str, desc: str):
-        self.width, self.height = width, height
-        self.title, self.desc = title, desc
-        self.parts: list = []
-        self.defs: dict = {}
-        self.style = ""
-
-    def add(self, markup: str) -> None:
-        self.parts.append(markup)
-
-    def _glyph_ref(self, font: Face, ch: str) -> str:
-        gid = f"{font.key}-{ord(ch):x}"
-        if gid not in self.defs:
-            self.defs[gid] = f'<path id="{gid}" d="{font.glyphs[ch][1]}"/>'
-        return gid
-
-    def text(self, font: Face, x: float, y: float, content: str, size: float, fill: str,
-             anchor: str = "start", tracking: float = 0.0, upper: bool = False) -> float:
-        """Draw content with its baseline at y. Returns the width in px."""
-        content = font.known(content.upper() if upper else content)
-        width = font.width(content, size, tracking)
-        if anchor == "middle":
-            x -= width / 2
-        elif anchor == "end":
-            x -= width
-        scale = size / font.upm
-        uses, pen = [], 0
-        for i, ch in enumerate(content):
-            advance, outline = font.glyphs[ch]
-            if outline:
-                uses.append(f'<use xlink:href="#{self._glyph_ref(font, ch)}" x="{pen:.0f}"/>')
-            pen += advance
-            if i + 1 < len(content):
-                pen += font.kern.get(ch + content[i + 1], 0) + tracking * font.upm
-        self.add(f'<g transform="translate({x:.2f} {y:.2f}) scale({scale:.5f} {-scale:.5f})" '
-                 f'fill="{fill}">{"".join(uses)}</g>')
-        return width
-
-    def label(self, x: float, y: float, content: str, fill: str, size: float = 12.5, anchor: str = "start") -> float:
-        """Small uppercase monospace label, the portfolio's signature detail."""
-        return self.text(face("mono500"), x, y, content, size, fill, anchor, LABEL_TRACKING, upper=True)
-
-    def line(self, x1: float, y1: float, x2: float, y2: float, color: str) -> None:
-        # Offset by half a pixel so a 1px line lands on whole pixels and stays sharp.
-        if y1 == y2:
-            y1 = y2 = round(y1) + 0.5
-        if x1 == x2:
-            x1 = x2 = round(x1) + 0.5
-        self.add(f'<path d="M{x1:g} {y1:g}L{x2:g} {y2:g}" stroke="{color}" stroke-width="1"/>')
-
-    def render(self) -> str:
-        defs = "".join(self.defs[key] for key in sorted(self.defs))
-        style = f"<style>{self.style}</style>" if self.style else ""
-        return (
-            f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
-            f'width="{self.width:g}" height="{self.height:g}" viewBox="0 0 {self.width:g} {self.height:g}" '
-            f'role="img" aria-labelledby="title desc">\n'
-            f'<title id="title">{esc(self.title)}</title>\n'
-            f'<desc id="desc">{esc(self.desc)}</desc>\n'
-            f"{style}<defs>{defs}</defs>\n"
-            + "\n".join(self.parts)
-            + "\n</svg>\n"
-        )
-
-
-def card_frame(svg: Svg, theme: dict) -> None:
-    """Background, hairline border and rounded corners shared by every card."""
-    svg.add(f'<rect x="0.5" y="0.5" width="{svg.width - 1:g}" height="{svg.height - 1:g}" rx="{RADIUS}" '
-            f'fill="{theme["bg"]}" stroke="{theme["line"]}"/>')
-
-
-def card_header(svg: Svg, theme: dict, title: str, meta: str = "") -> None:
-    """Card title on the left, a small monospace note on the right, and a thin line under both."""
-    svg.text(face("sans600"), PAD, 38, title, 18, theme["text"], tracking=-0.01)
-    if meta:
-        svg.label(svg.width - PAD, 37, meta, theme["muted"], anchor="end")
-    svg.line(PAD, HEADER_LINE, svg.width - PAD, HEADER_LINE, theme["line"])
+# 24x24 line icons (drawn with stroke, no fill)
+ICON_STAR = '<path d="M12 3.4l2.6 5.3 5.8.85-4.2 4.1 1 5.8L12 16.7l-5.2 2.75 1-5.8-4.2-4.1 5.8-.85z"/>'
+ICON_COMMIT = '<circle cx="12" cy="12" r="3.4"/><path d="M3 12h5.6M15.4 12H21"/>'
+ICON_PR = ('<circle cx="6" cy="5.5" r="2.4"/><circle cx="6" cy="18.5" r="2.4"/>'
+           '<circle cx="18" cy="18.5" r="2.4"/><path d="M6 8v8M18 16V11a4 4 0 0 0-4-4h-2.5"/>'
+           '<path d="M14 4.5 11.5 7 14 9.5"/>')
+ICON_ISSUE = '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16.4h.01"/>'
+ICON_REPO = '<path d="M5 19V5.5A2.5 2.5 0 0 1 7.5 3H19v14H7.5A2.5 2.5 0 0 0 5 19.5 2.5 2.5 0 0 0 7.5 22H19"/>'
+ICON_NETWORK = ('<circle cx="12" cy="5.5" r="2.4"/><circle cx="5.5" cy="18" r="2.4"/>'
+                '<circle cx="18.5" cy="18" r="2.4"/><path d="M12 8v4m0 0-5.2 4.2M12 12l5.2 4.2"/>')
+ICON_CHART = '<path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/>'
+ICON_FLAME = ('<path d="M12 2.8c.9 3.6 5.4 5.6 5.4 10.4a5.4 5.4 0 0 1-10.8 0c0-2.2 1.1-3.5 2.2-4.6'
+              '.3 1.5 1 2.3 2 2.8C10.6 8.6 11.2 5.6 12 2.8z"/>')
 
 
 # ----------------------------------------------------------------------------
@@ -249,7 +111,7 @@ def graphql(query: str, variables: dict, token: str, retries: int = 3) -> dict:
     raise SystemExit(f"GitHub API request failed after {retries} attempts: {last_error}")
 
 
-def build_query(years: list, now: datetime) -> str:
+def build_query(years: list[int], now: datetime) -> str:
     blocks = []
     for year in years:
         start = f"{year}-01-01T00:00:00Z"
@@ -303,8 +165,8 @@ def fetch_stats(login: str, token: str) -> Stats:
     user = graphql(build_query(years, now), {"login": login}, token)["user"]
 
     commits = 0
-    day_counts: dict = {}
-    weights: dict = defaultdict(float)
+    day_counts: dict[date, int] = {}
+    weights: dict[str, float] = defaultdict(float)
     for year in years:
         block = user.get(f"y{year}")
         if not block:
@@ -338,13 +200,13 @@ def fetch_stats(login: str, token: str) -> Stats:
 
 
 def demo_stats(today: date) -> Stats:
-    """Made-up numbers that only exist to preview the design. Never commit cards drawn from them."""
+    """Sample data that only exists to preview the design."""
     rng = random.Random(7)
     start = date(2024, 1, 26)
     days = []
     current = start
     while current <= today:
-        in_streak = today - timedelta(days=25) <= current <= today - timedelta(days=1)
+        in_streak = date(today.year, 11, 23) <= current <= today - timedelta(days=1)
         if in_streak:
             count = rng.randint(1, 5)
         elif current == today:
@@ -357,7 +219,7 @@ def demo_stats(today: date) -> Stats:
         login="Kortzyy", name="Kurt Russel Zarate", created=start, stars=16, commits=204,
         prs=5, issues=0, repos=14, contributed_to=21,
         languages=[("Dart", 34.0), ("HTML", 28.0), ("C#", 14.0), ("Python", 11.0), ("PHP", 8.0),
-                   ("R", 4.0), ("CSS", 3.0), ("JavaScript", 2.0)],
+                   ("CSS", 3.0), ("JavaScript", 2.0)],
         days=days,
     )
 
@@ -365,7 +227,7 @@ def demo_stats(today: date) -> Stats:
 # ----------------------------------------------------------------------------
 # Calculations
 # ----------------------------------------------------------------------------
-def compute_streaks(days: list):
+def compute_streaks(days: list, today: date):
     """Return (current, current_range, longest, longest_range). Ranges are (start, end) or None."""
     longest, longest_range = 0, None
     run, run_start = 0, None
@@ -381,7 +243,7 @@ def compute_streaks(days: list):
 
     index = len(days) - 1
     if index >= 0 and days[index][1] == 0:
-        index -= 1  # nothing yet today: the streak is still alive until tomorrow
+        index -= 1  # today has nothing yet, the streak may still be alive
     current, current_end, current_start = 0, None, None
     while index >= 0 and days[index][1] > 0:
         current += 1
@@ -392,27 +254,20 @@ def compute_streaks(days: list):
     return current, current_range, longest, longest_range
 
 
-def weekly_totals(days: list, today: date, weeks: int = 52) -> list:
-    """[(first day of the week, contributions)] for the last `weeks` weeks, oldest first."""
-    counts = dict(days)
-    first = today - timedelta(days=weeks * 7 - 1)
-    result = []
-    for i in range(weeks):
-        week_start = first + timedelta(days=i * 7)
-        total = sum(counts.get(week_start + timedelta(days=d), 0) for d in range(7))
-        result.append((week_start, total))
-    return result
+def weekly_totals(days: list, weeks: int = 52) -> list:
+    counts = [count for _, count in days][-weeks * 7:]
+    counts = [0] * (weeks * 7 - len(counts)) + counts
+    return [sum(counts[i * 7:(i + 1) * 7]) for i in range(weeks)]
 
 
 def language_shares(weights: list, top: int = 5) -> list:
-    """[(name, integer percent)] without the excluded languages, the rest folded into 'Other'. Sums to 100."""
-    excluded = {name.lower() for name in EXCLUDED_LANGUAGES}
-    weights = [(name, weight) for name, weight in weights if name.lower() not in excluded and weight > 0]
+    """[(name, integer percent)] with the long tail folded into 'Other'. Sums to 100."""
     total = sum(weight for _, weight in weights)
     if total <= 0:
         return []
-    entries = list(weights[:top])
+    main = weights[:top]
     other = sum(weight for _, weight in weights[top:])
+    entries = [(name, weight) for name, weight in main]
     if other / total * 100 >= 0.5:
         entries.append(("Other", other))
     raw = [weight / total * 100 for _, weight in entries]
@@ -434,228 +289,243 @@ def fmt_day(day: date, with_year: bool = False) -> str:
 
 
 def fmt_range(span, today: date) -> str:
+    if not span:
+        return "No active streak"
     start, end = span
-    if start == end:
-        return fmt_day(start, start.year != today.year)
     if start.year == end.year == today.year:
         return f"{fmt_day(start)} – {fmt_day(end)}"
-    if start.year == end.year:
-        return f"{fmt_day(start)} – {fmt_day(end, True)}"
     return f"{fmt_day(start, True)} – {fmt_day(end, True)}"
 
 
-def plural(value: int, word: str) -> str:
-    return f"{fmt_int(value)} {word}{'' if value == 1 else 's'}"
+def esc(value) -> str:
+    return escape(str(value), {'"': "&quot;"})
+
+
+def smooth_path(points: list, top: float, bottom: float) -> str:
+    """Catmull-Rom spline converted to cubic Beziers, clamped so it never leaves the chart."""
+    if len(points) < 2:
+        return ""
+
+    def clamp(y):
+        return max(top, min(bottom, y))
+
+    d = [f"M{points[0][0]:.1f},{points[0][1]:.1f}"]
+    for i in range(len(points) - 1):
+        p0 = points[i - 1] if i > 0 else points[i]
+        p1, p2 = points[i], points[i + 1]
+        p3 = points[i + 2] if i + 2 < len(points) else p2
+        c1 = (p1[0] + (p2[0] - p0[0]) / 6, clamp(p1[1] + (p2[1] - p0[1]) / 6))
+        c2 = (p2[0] - (p3[0] - p1[0]) / 6, clamp(p2[1] - (p3[1] - p1[1]) / 6))
+        d.append(f"C{c1[0]:.1f},{c1[1]:.1f} {c2[0]:.1f},{c2[1]:.1f} {p2[0]:.1f},{p2[1]:.1f}")
+    return " ".join(d)
+
+
+# ----------------------------------------------------------------------------
+# SVG building blocks
+# ----------------------------------------------------------------------------
+def card_open(width: int, height: int, title: str, desc: str, extra_defs: str = "") -> str:
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" height="{height}" role="img" aria-labelledby="t d">
+  <title id="t">{esc(title)}</title>
+  <desc id="d">{esc(desc)}</desc>
+  <defs>
+    <linearGradient id="card" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="{CARD_A}"/><stop offset="1" stop-color="{CARD_B}"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="{CYAN}" stop-opacity="0.18"/><stop offset="1" stop-color="{CYAN}" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="{BLUE}" stop-opacity="0.16"/><stop offset="1" stop-color="{BLUE}" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="{CYAN}"/><stop offset="1" stop-color="{BLUE}"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="{CYAN3}" stop-opacity="0.42"/>
+      <stop offset="0.5" stop-color="{CYAN}" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="{BLUE}" stop-opacity="0.34"/>
+    </linearGradient>
+    <clipPath id="clip"><rect width="{width}" height="{height}" rx="20"/></clipPath>
+    {extra_defs}
+  </defs>
+  <style>{FONT_CSS}</style>
+  <g clip-path="url(#clip)">
+    <rect width="{width}" height="{height}" fill="url(#card)"/>
+    <ellipse cx="40" cy="0" rx="220" ry="150" fill="url(#glow)"/>
+    <ellipse cx="{width}" cy="{height}" rx="240" ry="160" fill="url(#glow2)"/>
+    <rect x="0" y="0" width="{width}" height="3" fill="url(#edge)"/>
+  </g>
+  <rect x="0.5" y="0.5" width="{width - 1}" height="{height - 1}" rx="19.5" fill="none" stroke="url(#rim)"/>
+"""
+
+
+def icon_tile(x: float, y: float, size: float, color: str, icon: str) -> str:
+    scale = (size * 0.53) / 24
+    offset = (size - 24 * scale) / 2
+    return (
+        f'<rect x="{x}" y="{y}" width="{size}" height="{size}" rx="{size * 0.3:.1f}" '
+        f'fill="{color}" fill-opacity="0.13" stroke="{color}" stroke-opacity="0.34"/>'
+        f'<g transform="translate({x + offset:.1f} {y + offset:.1f}) scale({scale:.3f})" fill="none" '
+        f'stroke="{color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{icon}</g>'
+    )
+
+
+def text(x, y, content, size, fill, weight=400, anchor="start", extra="", num=False) -> str:
+    css_class = "s n" if num else "s"
+    return (
+        f'<text class="{css_class}" x="{x}" y="{y}" font-size="{size}" font-weight="{weight}" '
+        f'fill="{fill}" text-anchor="{anchor}" {extra}>{esc(content)}</text>'
+    )
 
 
 # ----------------------------------------------------------------------------
 # Cards
 # ----------------------------------------------------------------------------
-CARD_WIDTH = 410        # two of these fit side by side on the desktop README (831px wide)
-WIDE_WIDTH = 824        # the width of two cards and the space between them
-PHONE_WIDTH = 410       # phone version of the wide card: shown at the same scale as the other cards
-CELL_HEIGHT = 88
-LANGUAGE_ROW = 38
-
-
-def overview_metrics(stats: Stats) -> list:
+def render_overview(stats: Stats) -> str:
+    width, height = 410, 224
     metrics = [
-        ("Total stars", stats.stars),
-        ("Commits", stats.commits),
-        ("Pull requests", stats.prs),
-        ("Issues opened", stats.issues),
-        ("Public repos", stats.repos),
-        ("Contributed to", stats.contributed_to),
+        ("Total Stars", stats.stars, CYAN2, ICON_STAR),
+        ("Total Commits", stats.commits, BLUE2, ICON_COMMIT),
+        ("Pull Requests", stats.prs, CYAN2, ICON_PR),
+        ("Issues Opened", stats.issues, BLUE2, ICON_ISSUE),
+        ("Public Repos", stats.repos, CYAN2, ICON_REPO),
+        ("Contributed To", stats.contributed_to, BLUE2, ICON_NETWORK),
     ]
-    return [(label, value) for label, value in metrics if value]  # a stat of 0 is left out
+    summary = ", ".join(f"{label}: {fmt_int(value)}" for label, value, _, _ in metrics)
+    out = [card_open(width, height, f"GitHub overview for {stats.login}", summary)]
+    out.append(f'<g transform="translate(28 25) scale(0.75)" fill="none" stroke="{CYAN2}" stroke-width="2.2" '
+               f'stroke-linecap="round" stroke-linejoin="round">{ICON_CHART}</g>')
+    out.append(text(54, 42, "GitHub Overview", 17, TEXT, 700, extra='letter-spacing="-0.2"'))
+    out.append(text(width - 28, 42, f"@{stats.login}", 13, MUTED, 500, "end"))
+    out.append(f'<path d="M28 58H{width - 28}" stroke="{BORDER}" stroke-opacity="0.9"/>')
+    for i, (label, value, color, icon) in enumerate(metrics):
+        x = 28 + (i % 2) * 186
+        y = 74 + (i // 2) * 48
+        out.append(icon_tile(x, y, 34, color, icon))
+        out.append(text(x + 46, y + 15, fmt_int(value), 19, TEXT, 800, num=True))
+        out.append(text(x + 46, y + 31, label, 12.5, MUTED, 500))
+    out.append("</svg>\n")
+    return "".join(out)
 
 
-def overview_height(stats: Stats) -> int:
-    rows = max(1, (len(overview_metrics(stats)) + 1) // 2)
-    return HEADER_LINE + rows * CELL_HEIGHT + 8
-
-
-def languages_height(stats: Stats) -> int:
-    rows = max(1, len(language_shares(stats.languages)))
-    return HEADER_LINE + 12 + rows * LANGUAGE_ROW + 54
-
-
-def render_overview(stats: Stats, theme: dict, height: int) -> str:
-    metrics = overview_metrics(stats)
-    summary = ", ".join(f"{label}: {fmt_int(value)}" for label, value in metrics) or "No public activity yet"
-    svg = Svg(CARD_WIDTH, height, f"GitHub overview for {stats.login}", summary)
-    card_frame(svg, theme)
-    card_header(svg, theme, "GitHub overview", f"@{stats.login}")
-    if not metrics:
-        svg.text(face("sans400"), PAD, HEADER_LINE + 44, "No public activity yet", 15, theme["muted"])
-        return svg.render()
-
-    column = (CARD_WIDTH - 2 * PAD) / 2
-    rows = (len(metrics) + 1) // 2
-    cell = (height - HEADER_LINE - 8) / rows  # rows share the card's height evenly
-    for i, (label, value) in enumerate(metrics):
-        col, row = i % 2, i // 2
-        x = PAD + col * column + (20 if col else 0)
-        top = HEADER_LINE + row * cell + (cell - CELL_HEIGHT) / 2
-        svg.label(x, top + 31, label, theme["muted"])
-        svg.text(face("sans600"), x, top + 69, fmt_int(value), 32, theme["text"], tracking=-0.02)
-    middle = PAD + column
-    svg.line(middle, HEADER_LINE, middle, HEADER_LINE + rows * cell - 12, theme["line"])
-    for row in range(1, rows):
-        y = HEADER_LINE + row * cell
-        svg.line(PAD, y, CARD_WIDTH - PAD, y, theme["line"])
-    return svg.render()
-
-
-def render_languages(stats: Stats, theme: dict, height: int) -> str:
+def render_languages(stats: Stats) -> str:
+    width, height = 410, 224
     shares = language_shares(stats.languages)
-    excluded = " and ".join(EXCLUDED_LANGUAGES)
-    desc = (", ".join(f"{name} {percent}%" for name, percent in shares) or "No language data yet")
-    desc += f". Weighted by commits. {excluded} are left out."
-    svg = Svg(CARD_WIDTH, height, f"Top languages by commits for {stats.login}", desc)
-    card_frame(svg, theme)
-    card_header(svg, theme, "Top languages", "by commits")
+    desc = ", ".join(f"{name} {percent}%" for name, percent in shares) or "No language data yet"
+    out = [card_open(width, height, f"Top languages by commits for {stats.login}", desc)]
+    out.append(f'<g transform="translate(28 25) scale(0.75)" fill="none" stroke="{BLUE2}" stroke-width="2.2" '
+               f'stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></g>')
+    out.append(text(54, 42, "Top Languages", 17, TEXT, 700, extra='letter-spacing="-0.2"'))
+    out.append(text(width - 28, 42, "by commits", 13, MUTED, 500, "end"))
+    out.append(f'<path d="M28 58H{width - 28}" stroke="{BORDER}" stroke-opacity="0.9"/>')
 
-    sans, mono = face("sans400"), face("mono500")
     if not shares:
-        svg.text(sans, PAD, HEADER_LINE + 44, "No language data yet", 15, theme["muted"])
-    track = CARD_WIDTH - 2 * PAD
-    peak = max((percent for _, percent in shares), default=1)
+        out.append(text(width / 2, 140, "No commit data yet", 14, MUTED, 500, "middle"))
+        out.append("</svg>\n")
+        return "".join(out)
+
+    bar_x, bar_y, bar_w, bar_h = 28, 76, width - 56, 12
+    out.append(f'<clipPath id="bar"><rect x="{bar_x}" y="{bar_y}" width="{bar_w}" height="{bar_h}" rx="6"/></clipPath>')
+    out.append(f'<rect x="{bar_x}" y="{bar_y}" width="{bar_w}" height="{bar_h}" rx="6" fill="{BORDER}" fill-opacity="0.6"/>')
+    out.append('<g clip-path="url(#bar)">')
+    cursor = bar_x
+    colors = []
     for i, (name, percent) in enumerate(shares):
-        top = HEADER_LINE + 12 + i * LANGUAGE_ROW
-        label = sans.fit(name, 16, track - 60)
-        svg.text(sans, PAD, top + 21, label, 16, theme["text"] if name != "Other" else theme["muted"])
-        svg.text(mono, CARD_WIDTH - PAD, top + 21, f"{percent}%", 14, theme["muted"], anchor="end")
-        bar_y = top + 29
-        svg.add(f'<rect x="{PAD}" y="{bar_y}" width="{track}" height="2" rx="1" fill="{theme["line"]}"/>')
-        filled = max(2.0, track * percent / peak)
-        color = theme["blue"] if name != "Other" else theme["muted"]
-        svg.add(f'<rect x="{PAD}" y="{bar_y}" width="{filled:.1f}" height="2" rx="1" fill="{color}"/>')
-    svg.line(PAD, height - 46, CARD_WIDTH - PAD, height - 46, theme["line"])
-    svg.label(PAD, height - 20, f"Leaves out {excluded}", theme["muted"])
-    return svg.render()
+        color = OTHER if name == "Other" else LANG_COLORS[i % len(LANG_COLORS)]
+        colors.append(color)
+        seg = bar_w * percent / 100
+        gap = 2 if i < len(shares) - 1 else 0
+        out.append(f'<rect x="{cursor:.1f}" y="{bar_y}" width="{max(seg - gap, 1):.1f}" height="{bar_h}" fill="{color}"/>')
+        cursor += seg
+    out.append("</g>")
+
+    rows = 3
+    for i, (name, percent) in enumerate(shares[:rows * 2]):
+        col, row = divmod(i, rows)
+        x = 28 + col * 186
+        y = 120 + row * 29
+        label = name if len(name) <= 13 else name[:12] + "…"
+        out.append(f'<circle cx="{x + 5}" cy="{y}" r="5" fill="{colors[i]}"/>')
+        out.append(text(x + 18, y + 5, label, 14, TEXT, 500))
+        out.append(text(x + 166, y + 5, f"{percent}%", 14, TEXT2, 700, "end", num=True))
+    out.append(text(28, 208, "Weighted by commits across public repositories", 11.5, MUTED, 500))
+    out.append("</svg>\n")
+    return "".join(out)
 
 
-def streak_columns(stats: Stats, today: date) -> list:
-    """[(label, value, note)] for the streak card. A value of 0 is left out."""
-    current, current_range, longest, longest_range = compute_streaks(stats.days)
+def render_streak(stats: Stats, today: date) -> str:
+    width, height = 836, 292
+    current, current_range, longest, longest_range = compute_streaks(stats.days, today)
     total = sum(count for _, count in stats.days)
     first_day = next((day for day, count in stats.days if count > 0), stats.created)
-    columns = [
-        ("Total contributions", total, f"Since {fmt_day(first_day, True)}"),
-        ("Current streak", current, fmt_range(current_range, today) if current_range else ""),
-        ("Longest streak", longest, fmt_range(longest_range, today) if longest_range else ""),
-    ]
-    return [column for column in columns if column[1]]
+    total_range = f"{fmt_day(first_day, True)} – Present"
+    weeks = weekly_totals(stats.days)
+    last_year_total = sum(weeks)
 
+    desc = (f"{fmt_int(total)} total contributions. Current streak {current} days. "
+            f"Longest streak {longest} days. {fmt_int(last_year_total)} contributions in the last 12 months.")
+    extra = f"""
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="{CYAN}"/><stop offset="1" stop-color="{BLUE}"/>
+    </linearGradient>
+    <linearGradient id="line" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="{CYAN}"/><stop offset="1" stop-color="{BLUE}"/>
+    </linearGradient>
+    <linearGradient id="area" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="{CYAN}" stop-opacity="0.32"/><stop offset="1" stop-color="{CYAN}" stop-opacity="0"/>
+    </linearGradient>"""
+    out = [card_open(width, height, f"Contribution streak for {stats.login}", desc, extra)]
 
-def streak_desc(stats: Stats, today: date, columns: list, weeks: list) -> str:
-    parts = []
-    for label, value, note in columns:
-        unit = "" if label == "Total contributions" else (" day" if value == 1 else " days")
-        parts.append(f"{label}: {fmt_int(value)}{unit} ({note})")
-    year_total = sum(count for _, count in weeks)
-    if year_total:
-        parts.append(f"{plural(year_total, 'contribution')} in the last 12 months")
-    return ". ".join(parts) + "." if parts else "No contributions yet."
+    col = width / 3
+    centers = [col / 2, col * 1.5, col * 2.5]
+    for x in (col, col * 2):
+        out.append(f'<path d="M{x:.1f} 30V176" stroke="{BORDER}" stroke-opacity="0.9"/>')
 
+    # Column 1: total contributions
+    out.append(text(centers[0], 97, fmt_int(total), 38, TEXT, 800, "middle", 'letter-spacing="-0.8"'))
+    out.append(text(centers[0], 154, "Total Contributions", 14, TEXT2, 600, "middle"))
+    out.append(text(centers[0], 174, total_range, 12.5, MUTED, 500, "middle"))
 
-def week_bars(svg: Svg, theme: dict, weeks: list, x0: float, x1: float, top: float, bottom: float,
-              bar: float, label_every: int, label_size: float) -> None:
-    """Weekly contribution columns with month names underneath."""
-    peak = max((count for _, count in weeks), default=0) or 1
-    step = (x1 - x0 - bar) / (len(weeks) - 1)
-    svg.line(x0, bottom + 0.5, x1, bottom + 0.5, theme["line"])
-    month_seen = 0
-    previous_month = None
-    for i, (week_start, count) in enumerate(weeks):
-        x = x0 + i * step
-        if count:
-            h = max(2.0, (bottom - top) * count / peak)
-            svg.add(f'<rect x="{x:.1f}" y="{bottom - h:.1f}" width="{bar:g}" height="{h:.1f}" rx="1" '
-                    f'fill="{theme["blue"]}"/>')
-        week_end = week_start + timedelta(days=6)
-        month = week_end.month if week_end.day <= 7 else None
-        if month and month != previous_month and i > 0:
-            if month_seen % label_every == 0 and x < x1 - 24:
-                svg.label(x, bottom + 23, MONTHS[month - 1], theme["muted"], size=label_size)
-            month_seen += 1
-            previous_month = month
+    # Column 2: current streak ring
+    cx, cy, radius = centers[1], 84, 42
+    circumference = 2 * math.pi * radius
+    progress = min(1.0, current / longest) if longest else 0
+    out.append(f'<circle cx="{cx:.1f}" cy="{cy}" r="{radius}" fill="none" stroke="{BORDER}" stroke-width="7"/>')
+    if progress > 0:
+        out.append(
+            f'<circle cx="{cx:.1f}" cy="{cy}" r="{radius}" fill="none" stroke="url(#ring)" stroke-width="7" '
+            f'stroke-linecap="round" stroke-dasharray="{progress * circumference:.1f} {circumference:.1f}" '
+            f'transform="rotate(-90 {cx:.1f} {cy})"/>'
+        )
+    out.append(f'<g transform="translate({cx - 9:.1f} 55) scale(0.75)" fill="none" stroke="{CYAN2}" stroke-width="2.2" '
+               f'stroke-linecap="round" stroke-linejoin="round">{ICON_FLAME}</g>')
+    out.append(text(cx, 104, current, 30, TEXT, 800, "middle", 'letter-spacing="-0.5"'))
+    out.append(text(cx, 154, "Current Streak", 14, CYAN2, 700, "middle"))
+    out.append(text(cx, 174, fmt_range(current_range, today), 12.5, MUTED, 500, "middle"))
 
+    # Column 3: longest streak
+    out.append(text(centers[2], 97, longest, 38, TEXT, 800, "middle", 'letter-spacing="-0.8"'))
+    out.append(text(centers[2], 154, "Longest Streak", 14, TEXT2, 600, "middle"))
+    out.append(text(centers[2], 174, fmt_range(longest_range, today), 12.5, MUTED, 500, "middle"))
 
-def render_streak(stats: Stats, theme: dict, today: date) -> str:
-    columns = streak_columns(stats, today)
-    weeks = weekly_totals(stats.days, today)
-    year_total = sum(count for _, count in weeks)
-    stats_bottom = HEADER_LINE + 116
-    height = stats_bottom + (150 if year_total else 8)
-    svg = Svg(WIDE_WIDTH, height, f"Contribution streak for {stats.login}", streak_desc(stats, today, columns, weeks))
-    card_frame(svg, theme)
-    card_header(svg, theme, "Contributions", f"@{stats.login}")
-
-    if columns:
-        width = (WIDE_WIDTH - 2 * PAD) / len(columns)
-        for i, (label, value, note) in enumerate(columns):
-            x = PAD + i * width + (24 if i else 0)
-            svg.label(x, HEADER_LINE + 32, label, theme["muted"])
-            number_width = svg.text(face("sans600"), x, HEADER_LINE + 77, fmt_int(value), 38, theme["text"],
-                                    tracking=-0.02)
-            if label != "Total contributions":
-                svg.text(face("sans400"), x + number_width + 8, HEADER_LINE + 77,
-                         "day" if value == 1 else "days", 16, theme["muted"])
-            if note:
-                svg.label(x, HEADER_LINE + 101, note, theme["muted"], size=12)
-            if i:
-                svg.line(PAD + i * width, HEADER_LINE, PAD + i * width, stats_bottom, theme["line"])
-    else:
-        svg.text(face("sans400"), PAD, HEADER_LINE + 60, "No contributions yet", 15, theme["muted"])
-
-    if year_total:
-        svg.line(PAD, stats_bottom, WIDE_WIDTH - PAD, stats_bottom, theme["line"])
-        svg.label(PAD, stats_bottom + 32, "Last 12 months", theme["muted"])
-        svg.label(WIDE_WIDTH - PAD, stats_bottom + 32, plural(year_total, "contribution"), theme["muted"],
-                  anchor="end")
-        week_bars(svg, theme, weeks, PAD, WIDE_WIDTH - PAD, stats_bottom + 48, height - 46, 7, 1, 12)
-    return svg.render()
-
-
-def render_streak_mobile(stats: Stats, theme: dict, today: date) -> str:
-    columns = streak_columns(stats, today)
-    weeks = weekly_totals(stats.days, today)
-    year_total = sum(count for _, count in weeks)
-    row = 80
-    stats_bottom = HEADER_LINE + max(1, len(columns)) * row
-    height = stats_bottom + (150 if year_total else 8)
-    svg = Svg(PHONE_WIDTH, height, f"Contribution streak for {stats.login}", streak_desc(stats, today, columns, weeks))
-    card_frame(svg, theme)
-    card_header(svg, theme, "Contributions", f"@{stats.login}")
-
-    if not columns:
-        svg.text(face("sans400"), PAD, HEADER_LINE + 44, "No contributions yet", 15, theme["muted"])
-    for i, (label, value, note) in enumerate(columns):
-        top = HEADER_LINE + i * row
-        svg.label(PAD, top + 34, label, theme["muted"])
-        if note:
-            svg.label(PAD, top + 57, note, theme["muted"], size=12)
-        unit = "" if label == "Total contributions" else (" day" if value == 1 else " days")
-        if unit:
-            unit_width = svg.text(face("sans400"), PHONE_WIDTH - PAD, top + 52, unit.strip(), 16,
-                                  theme["muted"], anchor="end")
-            svg.text(face("sans600"), PHONE_WIDTH - PAD - unit_width - 6, top + 52, fmt_int(value), 34,
-                     theme["text"], anchor="end", tracking=-0.02)
-        else:
-            svg.text(face("sans600"), PHONE_WIDTH - PAD, top + 52, fmt_int(value), 34, theme["text"],
-                     anchor="end", tracking=-0.02)
-        if i:
-            svg.line(PAD, top, PHONE_WIDTH - PAD, top, theme["line"])
-
-    if year_total:
-        svg.line(PAD, stats_bottom, PHONE_WIDTH - PAD, stats_bottom, theme["line"])
-        svg.label(PAD, stats_bottom + 32, "Last 12 months", theme["muted"])
-        svg.label(PHONE_WIDTH - PAD, stats_bottom + 32, plural(year_total, "contribution"), theme["muted"],
-                  anchor="end")
-        week_bars(svg, theme, weeks, PAD, PHONE_WIDTH - PAD, stats_bottom + 48, height - 48, 4, 3, 13)
-    return svg.render()
+    # Activity sparkline
+    out.append(f'<path d="M28 198H{width - 28}" stroke="{BORDER}" stroke-opacity="0.9"/>')
+    out.append(text(28, 221, "ACTIVITY · LAST 12 MONTHS", 11.5, MUTED, 700, extra='letter-spacing="2"'))
+    out.append(text(width - 28, 221, f"{fmt_int(last_year_total)} contributions", 12.5, TEXT2, 600, "end"))
+    chart_x0, chart_x1, top, bottom = 28, width - 28, 234, 268
+    peak = max(max(weeks), 1)
+    step = (chart_x1 - chart_x0) / (len(weeks) - 1)
+    points = [(chart_x0 + i * step, bottom - (value / peak) * (bottom - top)) for i, value in enumerate(weeks)]
+    for gy in (top, (top + bottom) / 2, bottom):
+        out.append(f'<path d="M{chart_x0} {gy}H{chart_x1}" stroke="{BORDER}" stroke-opacity="0.55" stroke-dasharray="2 5"/>')
+    line = smooth_path(points, top, bottom)
+    out.append(f'<path d="{line} L{chart_x1} {bottom} L{chart_x0} {bottom} Z" fill="url(#area)"/>')
+    out.append(f'<path d="{line}" fill="none" stroke="url(#line)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>')
+    end_x, end_y = points[-1]
+    out.append(f'<circle cx="{end_x:.1f}" cy="{end_y:.1f}" r="6" fill="{BLUE2}" fill-opacity="0.25"/>')
+    out.append(f'<circle cx="{end_x:.1f}" cy="{end_y:.1f}" r="3.2" fill="{TEXT}" stroke="{BLUE2}" stroke-width="1.5"/>')
+    out.append("</svg>\n")
+    return "".join(out)
 
 
 # ----------------------------------------------------------------------------
@@ -663,24 +533,21 @@ def render_streak_mobile(stats: Stats, theme: dict, today: date) -> str:
 # ----------------------------------------------------------------------------
 def write_cards(stats: Stats, out_dir: Path, today: date) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
-    pair_height = max(overview_height(stats), languages_height(stats))  # side by side, so the same height
-    for name, theme in THEMES.items():
-        files = {
-            f"overview-{name}.svg": render_overview(stats, theme, pair_height),
-            f"languages-{name}.svg": render_languages(stats, theme, pair_height),
-            f"streak-{name}.svg": render_streak(stats, theme, today),
-            f"streak-mobile-{name}.svg": render_streak_mobile(stats, theme, today),
-        }
-        for filename, content in files.items():
-            (out_dir / filename).write_text(content, encoding="utf-8")
-            print(f"wrote {out_dir / filename}")
+    files = {
+        "overview.svg": render_overview(stats),
+        "languages.svg": render_languages(stats),
+        "streak.svg": render_streak(stats, today),
+    }
+    for name, content in files.items():
+        (out_dir / name).write_text(content, encoding="utf-8")
+        print(f"wrote {out_dir / name}")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--login", default=os.environ.get("GH_LOGIN", ""), help="GitHub username")
-    parser.add_argument("--out", default="assets/cards", help="output folder for the SVG files")
-    parser.add_argument("--demo", action="store_true", help="draw made-up sample numbers instead of calling GitHub")
+    parser.add_argument("--out", default="assets", help="output folder for the SVG files")
+    parser.add_argument("--demo", action="store_true", help="render sample data instead of calling GitHub")
     args = parser.parse_args()
 
     today = datetime.now(timezone.utc).date()
