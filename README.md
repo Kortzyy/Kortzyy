@@ -10,7 +10,7 @@
 **Open to internships and entry-level opportunities**<br>
 in Data Analytics, Quality Assurance, and Software Development
 
-Portfolio : <a href="https://kortzy.vercel.app/"><i>https://kortzy.vercel.app/</i></a>
+<p>Portfolio : <a href="https://kortzy.vercel.app/"><i>https://kortzy.vercel.app/</i></a></p>
 
 *"Dominus Fortitudo Mea"*
 
@@ -33,34 +33,48 @@ I'm a fourth-year Bachelor of Science in Information Technology (BSIT) student w
   <tr>
     <th align="left" width="210">Data Analytics<br>&amp; Statistics</th>
     <td width="660">
-      Microsoft Excel, Google Sheets, Power BI<br>
-      Data Collection, Data Cleaning, Exploratory Data Analysis (EDA)<br>
-      Statistical Analysis, Data Interpretation, Data Visualization
+      <ul>
+        <li>Microsoft Excel, Google Sheets, Power BI</li>
+        <li>Data Collection, Data Cleaning, Exploratory Data Analysis (EDA)</li>
+        <li>Statistical Analysis, Data Interpretation, Data Visualization</li>
+      </ul>
     </td>
   </tr>
   <tr>
     <th align="left">Quality Assurance<br>&amp; Software Testing</th>
     <td>
-      Functional Testing, Software Benchmarking, Test Documentation<br>
-      Grafana k6, Firebase Test Lab (Robo Test),<br>
-      Google Lighthouse, ADB, Blackbox Benchmark
+      <ul>
+        <li>Functional Testing, Software Benchmarking, Test Documentation</li>
+        <li>Grafana k6, Firebase Test Lab (Robo Test)</li>
+        <li>Google Lighthouse, ADB, Blackbox Benchmark</li>
+      </ul>
     </td>
   </tr>
   <tr>
     <th align="left">Programming<br>&amp; Databases</th>
     <td>
-      HTML, CSS, TypeScript, ReactJS, Electron<br>
-      JavaScript, Python, Flutter, Dart<br>
-      MySQL, PostgreSQL, Supabase, Firebase
+      <ul>
+        <li>HTML, CSS, TypeScript, ReactJS, Electron</li>
+        <li>JavaScript, Python, Flutter, Dart</li>
+        <li>MySQL, PostgreSQL, Supabase, Firebase</li>
+      </ul>
     </td>
   </tr>
   <tr>
     <th align="left">Development<br>&amp; Productivity Tools</th>
-    <td>Visual Studio Code, Android Studio, Git, GitHub</td>
+    <td>
+      <ul>
+        <li>Visual Studio Code, Android Studio, Git, GitHub</li>
+      </ul>
+    </td>
   </tr>
   <tr>
     <th align="left">AI-Assisted Tools</th>
-    <td>ChatGPT, Codex, Claude, Claude Code, DeepSeek, and Gemini</td>
+    <td>
+      <ul>
+        <li>ChatGPT, Codex, Claude, Claude Code, DeepSeek, and Gemini</li>
+      </ul>
+    </td>
   </tr>
 </table>
 
