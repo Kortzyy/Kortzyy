@@ -453,8 +453,9 @@ def render_languages(stats: Stats) -> str:
     return "".join(out)
 
 
-def render_streak(stats: Stats, today: date) -> str:
-    width, height = 836, 292
+def render_streak(stats: Stats, today: date, phone: bool = False) -> str:
+    """Wide card for desktop, or the same content stacked in a narrow card when phone is True."""
+    width, height = (410, 324) if phone else (836, 292)
     current, current_range, longest, longest_range = compute_streaks(stats.days, today)
     total = sum(count for _, count in stats.days)
     first_day = next((day for day, count in stats.days if count > 0), stats.created)
@@ -476,18 +477,29 @@ def render_streak(stats: Stats, today: date) -> str:
     </linearGradient>"""
     out = [card_open(width, height, f"Contribution streak for {stats.login}", desc, extra)]
 
-    col = width / 3
-    centers = [col / 2, col * 1.5, col * 2.5]
-    for x in (col, col * 2):
-        out.append(f'<path d="M{x:.1f} 30V176" stroke="{BORDER}" stroke-opacity="0.9"/>')
+    # Each block is (center x, number y, label y, date range y); the ring uses its center y instead
+    if phone:
+        dividers = ["M205 30V198", "M233 119H382"]
+        total_at, ring_at, longest_at = (307.5, 62, 84, 103), (108, 88, 169, 189), (307.5, 157, 179, 198)
+        radius, ring_size, number_size = 48, 34, 32
+        rule_y, caption_spacing, chart_height = 220, 1, 42
+    else:
+        col = width / 3
+        dividers = [f"M{x:.1f} 30V176" for x in (col, col * 2)]
+        total_at, ring_at, longest_at = [(x, y, 154, 174) for x, y in ((col / 2, 97), (col * 1.5, 84), (col * 2.5, 97))]
+        radius, ring_size, number_size = 42, 30, 38
+        rule_y, caption_spacing, chart_height = 198, 2, 34
+    for path in dividers:
+        out.append(f'<path d="{path}" stroke="{BORDER}" stroke-opacity="0.9"/>')
 
-    # Column 1: total contributions
-    out.append(text(centers[0], 97, fmt_int(total), 38, TEXT, 800, "middle", 'letter-spacing="-0.8"'))
-    out.append(text(centers[0], 154, "Total Contributions", 14, TEXT2, 600, "middle"))
-    out.append(text(centers[0], 174, total_range, 12.5, MUTED, 500, "middle"))
+    # Total contributions
+    x, number_y, label_y, range_y = total_at
+    out.append(text(x, number_y, fmt_int(total), number_size, TEXT, 800, "middle", 'letter-spacing="-0.8"'))
+    out.append(text(x, label_y, "Total Contributions", 14, TEXT2, 600, "middle"))
+    out.append(text(x, range_y, total_range, 12.5, MUTED, 500, "middle"))
 
-    # Column 2: current streak ring
-    cx, cy, radius = centers[1], 84, 42
+    # Current streak ring
+    cx, cy, label_y, range_y = ring_at
     circumference = 2 * math.pi * radius
     progress = min(1.0, current / longest) if longest else 0
     out.append(f'<circle cx="{cx:.1f}" cy="{cy}" r="{radius}" fill="none" stroke="{BORDER}" stroke-width="7"/>')
@@ -497,22 +509,24 @@ def render_streak(stats: Stats, today: date) -> str:
             f'stroke-linecap="round" stroke-dasharray="{progress * circumference:.1f} {circumference:.1f}" '
             f'transform="rotate(-90 {cx:.1f} {cy})"/>'
         )
-    out.append(f'<g transform="translate({cx - 9:.1f} 55) scale(0.75)" fill="none" stroke="{CYAN2}" stroke-width="2.2" '
+    out.append(f'<g transform="translate({cx - 9:.1f} {cy - radius + 13}) scale(0.75)" fill="none" stroke="{CYAN2}" stroke-width="2.2" '
                f'stroke-linecap="round" stroke-linejoin="round">{ICON_FLAME}</g>')
-    out.append(text(cx, 104, current, 30, TEXT, 800, "middle", 'letter-spacing="-0.5"'))
-    out.append(text(cx, 154, "Current Streak", 14, CYAN2, 700, "middle"))
-    out.append(text(cx, 174, fmt_range(current_range, today), 12.5, MUTED, 500, "middle"))
+    out.append(text(cx, cy + 20, current, ring_size, TEXT, 800, "middle", 'letter-spacing="-0.5"'))
+    out.append(text(cx, label_y, "Current Streak", 14, CYAN2, 700, "middle"))
+    out.append(text(cx, range_y, fmt_range(current_range, today), 12.5, MUTED, 500, "middle"))
 
-    # Column 3: longest streak
-    out.append(text(centers[2], 97, longest, 38, TEXT, 800, "middle", 'letter-spacing="-0.8"'))
-    out.append(text(centers[2], 154, "Longest Streak", 14, TEXT2, 600, "middle"))
-    out.append(text(centers[2], 174, fmt_range(longest_range, today), 12.5, MUTED, 500, "middle"))
+    # Longest streak
+    x, number_y, label_y, range_y = longest_at
+    out.append(text(x, number_y, longest, number_size, TEXT, 800, "middle", 'letter-spacing="-0.8"'))
+    out.append(text(x, label_y, "Longest Streak", 14, TEXT2, 600, "middle"))
+    out.append(text(x, range_y, fmt_range(longest_range, today), 12.5, MUTED, 500, "middle"))
 
     # Activity sparkline
-    out.append(f'<path d="M28 198H{width - 28}" stroke="{BORDER}" stroke-opacity="0.9"/>')
-    out.append(text(28, 221, "ACTIVITY · LAST 12 MONTHS", 11.5, MUTED, 700, extra='letter-spacing="2"'))
-    out.append(text(width - 28, 221, f"{fmt_int(last_year_total)} contributions", 12.5, TEXT2, 600, "end"))
-    chart_x0, chart_x1, top, bottom = 28, width - 28, 234, 268
+    out.append(f'<path d="M28 {rule_y}H{width - 28}" stroke="{BORDER}" stroke-opacity="0.9"/>')
+    out.append(text(28, rule_y + 23, "ACTIVITY · LAST 12 MONTHS", 11.5, MUTED, 700,
+                    extra=f'letter-spacing="{caption_spacing}"'))
+    out.append(text(width - 28, rule_y + 23, f"{fmt_int(last_year_total)} contributions", 12.5, TEXT2, 600, "end"))
+    chart_x0, chart_x1, top, bottom = 28, width - 28, rule_y + 36, rule_y + 36 + chart_height
     peak = max(max(weeks), 1)
     step = (chart_x1 - chart_x0) / (len(weeks) - 1)
     points = [(chart_x0 + i * step, bottom - (value / peak) * (bottom - top)) for i, value in enumerate(weeks)]
@@ -537,6 +551,7 @@ def write_cards(stats: Stats, out_dir: Path, today: date) -> None:
         "overview.svg": render_overview(stats),
         "languages.svg": render_languages(stats),
         "streak.svg": render_streak(stats, today),
+        "streak-mobile.svg": render_streak(stats, today, phone=True),
     }
     for name, content in files.items():
         (out_dir / name).write_text(content, encoding="utf-8")

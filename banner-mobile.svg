@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 410 416" width="410" height="416" role="img" aria-labelledby="t d">
+  <title id="t">Kurt Russel Zarate</title>
+  <desc id="d">Aspiring Data Analyst, Quality Assurance and Software Developer. Turning data into insights and technology into practical solutions.</desc>
+
+  <!-- Phone version of banner.svg: same colours, text and chart, stacked so it stays readable on a small screen -->
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f1117"/>
+      <stop offset="100%" stop-color="#1a1d2e"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#06b6d4"/>
+      <stop offset="100%" stop-color="#3b82f6"/>
+    </linearGradient>
+    <clipPath id="clip">
+      <rect width="410" height="416" rx="20"/>
+    </clipPath>
+    <linearGradient id="glass" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#a5f3fc" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#3b82f6" stop-opacity="0.04"/>
+    </linearGradient>
+    <linearGradient id="glassEdge" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.30"/>
+      <stop offset="50%" stop-color="#06b6d4" stop-opacity="0.40"/>
+      <stop offset="100%" stop-color="#3b82f6" stop-opacity="0.40"/>
+    </linearGradient>
+  </defs>
+
+  <g clip-path="url(#clip)">
+    <rect width="410" height="416" fill="url(#bg)"/>
+    <ellipse cx="70" cy="110" rx="110" ry="80" fill="#06b6d4" opacity="0.07"/>
+    <ellipse cx="340" cy="326" rx="110" ry="80" fill="#3b82f6" opacity="0.07"/>
+    <rect width="410" height="3" fill="url(#accent)"/>
+  </g>
+
+  <g font-family="'Segoe UI', Arial, sans-serif" text-anchor="middle">
+    <text x="205" y="50" font-size="17" fill="#94a3b8" letter-spacing="2">Hi, I'm</text>
+    <text x="205" y="92" font-size="37" font-weight="700" fill="#ffffff">Kurt Russel Zarate</text>
+    <rect x="65" y="104" width="280" height="2.5" rx="1.25" fill="url(#accent)"/>
+
+    <rect x="105" y="124" width="200" height="31" rx="15.5" fill="#06b6d4" fill-opacity="0.15" stroke="#06b6d4" stroke-opacity="0.5" stroke-width="0.8"/>
+    <text x="205" y="145" font-size="15.5" fill="#67e8f9">Aspiring Data Analyst</text>
+    <rect x="35" y="163" width="340" height="31" rx="15.5" fill="#06b6d4" fill-opacity="0.15" stroke="#06b6d4" stroke-opacity="0.5" stroke-width="0.8"/>
+    <text x="205" y="184" font-size="15.5" fill="#67e8f9">Quality Assurance | Software Developer</text>
+
+    <text x="205" y="223" font-size="15" fill="#94a3b8">Turning data into insights</text>
+    <text x="205" y="244" font-size="15" fill="#94a3b8">and technology into practical solutions</text>
+  </g>
+
+  <!-- Bar chart on monitor: same drawing as banner.svg -->
+  <g transform="translate(-455 206)">
+    <rect x="580" y="60" width="160" height="110" rx="8" fill="url(#glass)"/>
+    <rect x="580.6" y="60.6" width="158.8" height="108.8" rx="7.4" fill="none" stroke="url(#glassEdge)" stroke-width="1.2"/>
+    <rect x="598" y="125" width="16" height="29" rx="3" fill="#3b82f6" opacity="0.5"/>
+    <rect x="622" y="108" width="16" height="46" rx="3" fill="#06b6d4" opacity="0.6"/>
+    <rect x="646" y="115" width="16" height="39" rx="3" fill="#3b82f6" opacity="0.5"/>
+    <rect x="670" y="95" width="16" height="59" rx="3" fill="#22d3ee" opacity="0.65"/>
+    <rect x="694" y="105" width="16" height="49" rx="3" fill="#06b6d4" opacity="0.5"/>
+    <polyline points="606,138 630,120 654,126 678,108 702,116" fill="none" stroke="#67e8f9" stroke-width="1.5" stroke-dasharray="3,2" opacity="0.6"/>
+    <rect x="648" y="170" width="24" height="10" rx="2" fill="#334155" opacity="0.8"/>
+    <rect x="630" y="178" width="60" height="5" rx="2" fill="#334155" opacity="0.6"/>
+    <circle cx="560" cy="90" r="3" fill="#06b6d4" opacity="0.4"/>
+    <circle cx="555" cy="140" r="2" fill="#3b82f6" opacity="0.35"/>
+    <circle cx="764" cy="160" r="3" fill="#22d3ee" opacity="0.3"/>
+    <circle cx="770" cy="80" r="2" fill="#3b82f6" opacity="0.3"/>
+  </g>
+</svg>
